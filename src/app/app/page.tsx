@@ -141,6 +141,8 @@ export default function HomePage() {
 
   const sectionHeading = (eyebrow: string, eyebrowAr: string, heading: string, headingAr: string, desc?: string, descAr?: string) => <div className="section-intro"><div className="eyebrow">{tr(eyebrow, eyebrowAr)}</div><h1>{tr(heading, headingAr)}</h1>{desc && <p>{tr(desc, descAr || "")}</p>}</div>;
 
+  if (view === "exam-prep") return <div className={`app-shell ${ar ? "arabic-mode" : ""}`}><ExamPrep language={language} onExit={() => navigate("courses")} /></div>;
+
   return <div className={`app-shell ${ar ? "arabic-mode" : ""}`}>
     <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
       <Link href="/" className="brand" aria-label="Lashab Auto-école — retour à l'accueil"><AppIcon name="logo" size={24} /><div><strong>LASHAB<span>.</span></strong><small>AUTO-ÉCOLE</small></div></Link>
