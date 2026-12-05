@@ -79,7 +79,8 @@ function sampleRoute(route: Route, p: number): { x: number; z: number; heading: 
 export default function RoadScene3D({ config, stage, duration = 3400, pauseAt = 1 }: { config: SceneConfig; stage: Stage; duration?: number; pauseAt?: number }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<Stage>(stage);
-  stageRef.current = stage;
+
+  useEffect(() => { stageRef.current = stage; }, [stage]);
 
   useEffect(() => {
     const mount = mountRef.current;

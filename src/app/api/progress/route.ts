@@ -18,7 +18,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { learnerId, completedSigns, completedScenarios, correctAnswers, totalAnswers } = body;
-    if (typeof learnerId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(learnerId) || !Array.isArray(completedSigns) || !Array.isArray(completedScenarios) || !completedSigns.every((s: unknown) => typeof s === "string") || !completedScenarios.every((s: unknown) => typeof s === "string") || !Number.isInteger(correctAnswers) || !Number.isInteger(totalAnswers) || correctAnswers < 0 || totalAnswers < 0) {
+    const MAX_IDS = 500;
+    const validIds = (value: unknown): value is string[] =>
+      Array.isArray(value) && value.length <= MAX_IDS && value.every((s: unknown) => typeof s === "string" && s.length <= 100);
+    if (typeof learnerId !== "string" || !/^[a-zA-Z0-9_-]{8,100}$/.test(learnerId) || !validIds(completedSigns) || !validIds(completedScenarios) || !Number.isInteger(correctAnswers) || !Number.isInteger(totalAnswers) || correctAnswers < 0 || totalAnswers < 0 || correctAnswers > totalAnswers || totalAnswers > 1_000_000) {
       return NextResponse.json({ error: "Invalid progress" }, { status: 400 });
     }
     const [saved] = await getDb().insert(learnerProgress).values({ learnerId, completedSigns, completedScenarios, correctAnswers, totalAnswers, updatedAt: new Date() }).onConflictDoUpdate({ target: learnerProgress.learnerId, set: { completedSigns, completedScenarios, correctAnswers, totalAnswers, updatedAt: new Date() } }).returning();

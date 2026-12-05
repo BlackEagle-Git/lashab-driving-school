@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight, BookOpen, CheckCircle2, ChevronRight, CircleHelp, GraduationCap,
   Languages, Mail, MapPin, Navigation, Phone, PlayCircle, ShieldCheck, Sparkles,
@@ -42,7 +43,7 @@ export default function LandingPage() {
   return <div className={`landing ${flip ? "arabic" : ""}`} dir={flip ? "rtl" : "ltr"}>
 
     <header className="lp-nav">
-      <a href="/" className="lp-brand" aria-label="Lashab Auto-école"><BrandLogo className="lp-brand-logo" size={42} /><span className="lp-brand-text"><strong>LASHAB<i>.</i></strong><small>AUTO-ÉCOLE · SBA</small></span></a>
+      <Link href="/" className="lp-brand" aria-label="Lashab Auto-école"><BrandLogo className="lp-brand-logo" size={42} /><span className="lp-brand-text"><strong>LASHAB<i>.</i></strong><small>AUTO-ÉCOLE · SBA</small></span></Link>
       <nav className="lp-links">
         <a href="#apropos">{t("L'auto-école", "المدرسة")}</a>
         <a href="#application">{t("Application", "التطبيق")}</a>
