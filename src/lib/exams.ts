@@ -5,7 +5,10 @@
 
 import { signs, type Sign } from "./signs";
 import { BOOK_TESTS } from "./examBook";
-import { BOOK_SITUATIONS, SIT_ANSWERS, SIT_RULES, situationImage, type Bilingual } from "./examSituations";
+import {
+  BOOK_SITUATIONS, SIT_ANSWERS, SIT_PROMPTS, SIT_RULES, SIT_VEHICLES, situationAnswerKeys, situationImage,
+  type Bilingual,
+} from "./examSituations";
 
 export const PANEL_QUESTIONS = 16;
 export const PRIORITY_QUESTIONS = 8;
@@ -49,10 +52,6 @@ export type ExamTest = {
 export type ExamResult = { best: number; last: number; attempts: number; updatedAt: string };
 
 const signById = new Map(signs.map(sign => [sign.id, sign]));
-
-const FIRST: Bilingual = { fr: "Qui passe en premier ?", ar: "من يمر أولاً؟" };
-const WHAT: Bilingual = { fr: "Que devez-vous faire ?", ar: "ماذا يجب أن تفعل؟" };
-const ACTIONS = new Set(["slow", "wait", "giveWay", "lane", "distSec"]);
 
 /** Small deterministic PRNG (mulberry32) so options stay stable per test. */
 function rng(seed: number) {
@@ -128,18 +127,19 @@ function panelOptions(sign: Sign, testNumber: number, position: number): { optio
 
 function situationQuestion(testNumber: number, position: number): SituationQuestion {
   const spec = BOOK_SITUATIONS[testNumber - 1][position];
-  const keys = [spec.correct, spec.wrong[0], spec.wrong[1]];
+  const keys = situationAnswerKeys(spec);
   const shift = (testNumber + position) % keys.length;
   const order = [0, 1, 2].map(i => (i + shift) % keys.length);
   const options = order.map((index, slot) => {
-    const answer = SIT_ANSWERS[keys[index]];
-    return { key: `${testNumber}-${position}-${slot}`, fr: answer.fr, ar: answer.ar };
+    const key = keys[index];
+    const label = SIT_ANSWERS[key] ?? SIT_VEHICLES[key];
+    return { key: `${testNumber}-${position}-${slot}`, fr: label.fr, ar: label.ar };
   });
   return {
     kind: "situation",
     id: `t${testNumber}-s${position}`,
     image: situationImage(testNumber, position),
-    prompt: ACTIONS.has(spec.correct) ? WHAT : FIRST,
+    prompt: SIT_PROMPTS[spec.ask],
     options,
     answer: order.indexOf(0),
     explanation: SIT_RULES[spec.rule],

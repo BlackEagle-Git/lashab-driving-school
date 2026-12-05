@@ -41,7 +41,7 @@ if (diagnostics.length) {
 const require = createRequire(import.meta.url);
 const { examTests, PANEL_QUESTIONS, PRIORITY_QUESTIONS, QUESTIONS_PER_TEST, TEST_COUNT } = require(join(outDir, "exams.js"));
 const { BOOK_TESTS } = require(join(outDir, "examBook.js"));
-const { BOOK_SITUATIONS, SIT_ANSWERS, SIT_RULES } = require(join(outDir, "examSituations.js"));
+const { BOOK_SITUATIONS, SIT_ANSWERS, SIT_RULES, SIT_VEHICLES, SIT_PROMPTS, situationAnswerKeys } = require(join(outDir, "examSituations.js"));
 const { signs } = require(join(outDir, "signs.js"));
 const { scenarios } = require(join(outDir, "scenarios.js"));
 
@@ -62,12 +62,22 @@ BOOK_TESTS.forEach((book, index) => {
   if (situations.length !== PRIORITY_QUESTIONS) problems.push(`${label}: ${situations.length} situations instead of ${PRIORITY_QUESTIONS}`);
   situations.forEach((situation, position) => {
     const where = `${label} situation ${position + 1}`;
-    if (!SIT_ANSWERS[situation.correct]) problems.push(`${where}: unknown answer "${situation.correct}"`);
-    for (const key of situation.wrong) {
-      if (!SIT_ANSWERS[key]) problems.push(`${where}: unknown answer "${key}"`);
-      if (key === situation.correct) problems.push(`${where}: a wrong answer repeats the correct one`);
-    }
+    if (!SIT_PROMPTS[situation.ask]) problems.push(`${where}: unknown question type "${situation.ask}"`);
     if (!SIT_RULES[situation.rule]) problems.push(`${where}: unknown rule "${situation.rule}"`);
+    if (situation.lead && !SIT_VEHICLES[situation.lead] && !SIT_ANSWERS[situation.lead]) {
+      problems.push(`${where}: unknown vehicle "${situation.lead}"`);
+    }
+    if (situation.answer && !SIT_ANSWERS[situation.answer] && !SIT_VEHICLES[situation.answer]) {
+      problems.push(`${where}: unknown answer "${situation.answer}"`);
+    }
+    if ((situation.ask === "first" || situation.ask === "stopFirst") && !situation.lead) {
+      problems.push(`${where}: missing leading vehicle`);
+    }
+    const keys = situationAnswerKeys(situation);
+    if (new Set(keys).size !== 3) problems.push(`${where}: the three answers are not distinct`);
+    for (const key of keys) {
+      if (!SIT_ANSWERS[key] && !SIT_VEHICLES[key]) problems.push(`${where}: unknown answer "${key}"`);
+    }
     const image = join(root, "public", "exams", `test-${String(index + 1).padStart(2, "0")}-${position + 1}.jpg`);
     if (!existsSync(image)) problems.push(`${where}: missing picture ${image}`);
   });
