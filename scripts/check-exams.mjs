@@ -96,7 +96,14 @@ for (const test of examTests) {
   if (panels.length !== PANEL_QUESTIONS) problems.push(`${test.id}: ${panels.length} panel questions instead of ${PANEL_QUESTIONS}`);
   if (priorities.length !== PRIORITY_QUESTIONS) problems.push(`${test.id}: ${priorities.length} situation questions instead of ${PRIORITY_QUESTIONS}`);
   if (questions.slice(0, PANEL_QUESTIONS).some(question => question.kind !== "panel")) problems.push(`${test.id}: panels must come first`);
-  if (!unique(panels.map(question => question.sign.id))) problems.push(`${test.id}: the same panel is asked twice`);
+  // The book prints some signs twice on a page, so repeats are expected: each
+  // panel question must match its page entry, in order, duplicates included.
+  const printed = BOOK_TESTS[test.number - 1].panels;
+  panels.forEach((question, position) => {
+    if (question.sign.id !== printed[position]) {
+      problems.push(`${test.id}: panel ${position + 1} shows "${question.sign.id}" instead of "${printed[position]}"`);
+    }
+  });
   if (!unique(priorities.map(question => question.image))) problems.push(`${test.id}: the same situation picture is shown twice`);
 
   for (const question of questions) {

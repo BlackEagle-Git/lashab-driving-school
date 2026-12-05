@@ -76,32 +76,22 @@ function shuffled<T>(items: T[], seed: number): T[] {
 }
 
 /**
- * Resolves the printed panel ids to catalogue signs. Pages repeat a panel here
- * and there (the book prints two different signs that share one catalogue
- * artwork); a repeat is replaced by another unused sign of the same family so a
- * test never asks the same panel twice.
+ * Resolves the printed panel ids to catalogue signs, in the printed order.
+ * The book prints the same sign more than once on some pages, so repeats are
+ * kept exactly as they appear on the page instead of being swapped for another
+ * sign. Only an unknown id falls back to another sign, to keep the test at 16
+ * questions.
  */
 function resolvePanels(ids: string[], testNumber: number): Sign[] {
-  const used = new Set<string>();
   const picked: Sign[] = [];
 
   for (const id of ids) {
     const sign = signById.get(id);
-    if (!sign) continue;
-    if (!used.has(sign.id)) {
-      used.add(sign.id);
-      picked.push(sign);
-      continue;
-    }
-    const alternatives = signs.filter(candidate => candidate.category === sign.category && !used.has(candidate.id));
-    const replacement = alternatives[(testNumber * 13 + picked.length) % alternatives.length];
-    if (replacement) {
-      used.add(replacement.id);
-      picked.push(replacement);
-    }
+    if (sign) picked.push(sign);
   }
 
   if (picked.length < PANEL_QUESTIONS) {
+    const used = new Set(picked.map(sign => sign.id));
     const missing = shuffled(signs.filter(sign => !used.has(sign.id)), testNumber * 31);
     picked.push(...missing.slice(0, PANEL_QUESTIONS - picked.length));
   }
