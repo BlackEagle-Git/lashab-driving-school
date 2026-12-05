@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, ArrowLeft, BookOpen, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clock3, Compass, Flag, GraduationCap, Home, Languages, LayoutGrid, Menu, Pause, Play, RotateCcw, Search, Milestone, ShieldCheck, Sparkles, SquareParking, Target, TrafficCone, TrendingUp, Trophy, Volume2, X, XCircle, Zap } from "lucide-react";
 import { categories, getOptions, scenarios, signs, type Category, type Language, type Scenario as ScenarioType, type Sign } from "@/lib/curriculum";
+import ExamPrep from "@/components/ExamPrep";
 
 const RoadScene3D = dynamic(() => import("@/components/RoadScene3D"), {
   ssr: false,
   loading: () => <div className="scene-loading"><span className="scene-spinner" /></div>,
 });
 
-type View = "dashboard" | "courses" | "signs" | "quiz" | "scenario" | "progress";
+type View = "dashboard" | "courses" | "signs" | "quiz" | "scenario" | "progress" | "exam-prep";
 type Progress = { completedSigns: string[]; completedScenarios: string[]; correctAnswers: number; totalAnswers: number };
 const emptyProgress: Progress = { completedSigns: [], completedScenarios: [], correctAnswers: 0, totalAnswers: 0 };
 const countLevel = (level: number) => scenarios.filter(s => s.level === level).length;
@@ -93,7 +94,7 @@ export default function HomePage() {
     navigate("quiz");
   };
   const startScenario = (level: number) => { setScenarioLevel(level); setScenarioIndex(0); setSceneStage("ready"); setSceneSelected(null); navigate("scenario"); };
-  const startLevel = (number: number) => number === 1 ? startQuiz("learn") : number === 7 ? startQuiz("exam") : startScenario(number);
+  const startLevel = (number: number) => number === 1 ? startQuiz("learn") : number === 7 ? navigate("exam-prep") : startScenario(number);
   const answerSign = (id: string) => {
     if (quizSelected !== null) return;
     setQuizSelected(id);
@@ -120,6 +121,8 @@ export default function HomePage() {
   ];
 
   const sectionHeading = (eyebrow: string, eyebrowAr: string, heading: string, headingAr: string, desc?: string, descAr?: string) => <div className="section-intro"><div className="eyebrow">{tr(eyebrow, eyebrowAr)}</div><h1>{tr(heading, headingAr)}</h1>{desc && <p>{tr(desc, descAr || "")}</p>}</div>;
+
+  if (view === "exam-prep") return <div className={`app-shell ${ar ? "arabic-mode" : ""}`}><ExamPrep language={language} onExit={() => navigate("courses")} /></div>;
 
   return <div className={`app-shell ${ar ? "arabic-mode" : ""}`}>
     <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
