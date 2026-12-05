@@ -37,7 +37,7 @@ const levels = [
   { number: 4, fr: "Conduite & sécurité", ar: "القيادة والسلامة", detail: "Vitesse, distances et météo", detailAr: "السرعة والمسافات والطقس", icon: Target, tint: "mint", questions: countLevel(4) },
   { number: 5, fr: "Manœuvres & stationnement", ar: "المناورات والوقوف", detail: "Se garer, s'insérer, faire demi-tour", detailAr: "الوقوف والاندماج والدوران", icon: SquareParking, tint: "sky", questions: countLevel(5) },
   { number: 6, fr: "Ordre de passage", ar: "ترتيب المرور", detail: "Qui passe en premier au carrefour ?", detailAr: "من يمر أولاً في التقاطع؟", icon: Milestone, tint: "violet", questions: countLevel(6) },
-  { number: 7, fr: "Examens blancs", ar: "الاختبارات التجريبية", detail: "20 tests · 16 panneaux + 8 priorités", detailAr: "20 اختباراً · 16 إشارة + 8 أولويات", icon: Trophy, tint: "pink", questions: 20 },
+  { number: 7, fr: "Examens blancs", ar: "الاختبارات التجريبية", detail: "20 tests du livre · 16 panneaux + 8 situations", detailAr: "20 اختباراً من الكتاب · 16 إشارة + 8 مواقف", icon: Trophy, tint: "pink", questions: 20 },
 ];
 
 function AppIcon({ name, size = 20 }: { name: "logo" | "spark"; size?: number }) {

@@ -183,4 +183,15 @@ export const signs: Sign[] = [
   { id: "F-tunnel", fr: "Fin de tunnel", ar: "نهاية النفق", category: "fin", icon: "/signs/information--end-of-tunnel.svg" },
   { id: "F-piste", fr: "Fin de piste cyclable", ar: "نهاية مسار الدراجات", category: "fin", icon: "/signs/information--end-of-bicycle-lane.svg" },
   { id: "F-deuxsens", fr: "Fin de circulation à double sens", ar: "نهاية السير في الاتجاهين", category: "fin", icon: "/signs/information--end-of-two-way-traffic.svg" },
+  // ── Panels from the training book that had no equivalent in the catalogue ──
+  { id: "C-vitesse-70", fr: "Vitesse conseillée : 70 km/h", ar: "السرعة المستحسنة: 70 كلم/س", category: "indication", icon: "/signs/information--speed-advice-70.svg" },
+  { id: "F-vitesse-110", fr: "Fin de limitation à 110 km/h", ar: "نهاية التحديد في 110 كلم/س", category: "fin", icon: "/signs/regulatory--end-of-maximum-speed-limit-110.svg" },
+  { id: "J1", fr: "Balise de virage", ar: "علامة منعرج", category: "danger", icon: "/signs/regulatory--marker-post.svg" },
+  { id: "C-taxi", fr: "Station de taxis", ar: "محطة سيارات الأجرة", category: "indication", icon: "/signs/information--taxi.svg" },
+  { id: "C-douane", fr: "Halte — bureau de douane", ar: "قف — مكتب الجمارك", category: "indication", icon: "/signs/information--customs.svg" },
+  { id: "C-deviation", fr: "Déviation", ar: "تحويل المسار", category: "indication", icon: "/signs/information--deviation.svg" },
+  { id: "B-zone30", fr: "Zone 30", ar: "منطقة 30", category: "interdit", icon: "/signs/regulatory--zone-30.svg" },
+  { id: "C-route", fr: "Numéro de route", ar: "رقم الطريق", category: "indication", icon: "/signs/information--route-number.svg" },
+  { id: "C-borne", fr: "Borne kilométrique", ar: "علامة الكيلومترات", category: "indication", icon: "/signs/information--kilometre-marker.svg" },
+  { id: "C-voies", fr: "Vitesses par voie : 90 / 70", ar: "السرعات حسب المسار: 90 / 70", category: "indication", icon: "/signs/information--lane-speeds.svg" },
 ];

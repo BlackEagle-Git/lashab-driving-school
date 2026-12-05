@@ -138,8 +138,8 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
         <div className="eyebrow">{tr("PRÉPARATION À L'EXAMEN", "التحضير للامتحان")}</div>
         <h1>{tr("Les 20 tests de l'examen.", "الاختبارات العشرون للامتحان.")}</h1>
         <p>{tr(
-          "Chaque test reprend les conditions réelles : 16 panneaux à identifier puis 8 scénarios de priorité, soit 24 questions.",
-          "كل اختبار يحاكي ظروف الامتحان الحقيقية: 16 إشارة للتعرف عليها ثم 8 مواقف أولوية، أي 24 سؤالاً.",
+          "Chaque test reprend la page du livre : 16 panneaux à identifier dans l'ordre, puis 8 mises en situation, soit 24 questions.",
+          "كل اختبار يتبع صفحة الكتاب: 16 إشارة للتعرف عليها بالترتيب ثم 8 مواقف عملية، أي 24 سؤالاً.",
         )}</p>
       </div>
 
@@ -162,7 +162,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
               </span>
             </div>
             <strong>{tr(t.title, t.titleAr)}</strong>
-            <small>{tr("16 panneaux · 8 priorités", "16 إشارة · 8 أولويات")}</small>
+            <small>{tr("16 panneaux · 8 situations", "16 إشارة · 8 مواقف")}</small>
             <div className={styles.bar}><i style={{ width: `${((result?.best ?? 0) / QUESTIONS_PER_TEST) * 100}%` }} /></div>
           </button>;
         })}
@@ -185,7 +185,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
         <p>{tr("Vous avez obtenu", "لقد حصلت على")} <strong>{final} / {QUESTIONS_PER_TEST}</strong>{tr(` (seuil : ${PASS_SCORE}).`, ` (الحد الأدنى: ${PASS_SCORE}).`)}</p>
         <div className={styles.breakdown}>
           <div><span className="stat-icon purple"><ClipboardList size={19} /></span><strong>{panels}/{PANEL_QUESTIONS}</strong><small>{tr("Panneaux", "الإشارات")}</small></div>
-          <div><span className="stat-icon orange"><ShieldCheck size={19} /></span><strong>{priorities}/{PRIORITY_QUESTIONS}</strong><small>{tr("Priorités", "الأولويات")}</small></div>
+          <div><span className="stat-icon orange"><ShieldCheck size={19} /></span><strong>{priorities}/{PRIORITY_QUESTIONS}</strong><small>{tr("Mises en situation", "المواقف")}</small></div>
         </div>
         <div className={styles.resultActions}>
           <button className="primary-button" onClick={() => startTest(test.number - 1)}><RotateCcw size={17} /> {tr("Refaire ce test", "أعد هذا الاختبار")}</button>
@@ -228,7 +228,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
         <strong>{tr(test.title, test.titleAr)}</strong>
         <small>{isPanel
           ? `${tr("Panneaux", "الإشارات")} ${step + 1}/${PANEL_QUESTIONS}`
-          : `${tr("Priorités", "الأولويات")} ${step - PANEL_QUESTIONS + 1}/${PRIORITY_QUESTIONS}`}</small>
+          : `${tr("Situations", "المواقف")} ${step - PANEL_QUESTIONS + 1}/${PRIORITY_QUESTIONS}`}</small>
       </div>
       <span className={styles.runnerScore}><Target size={15} /> {scoreOf(test.questions, answers)}/{QUESTIONS_PER_TEST}</span>
     </div>
@@ -239,7 +239,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
       <div className="practice-main">
         <div className="question-top">
           <div>
-            <span className="question-tag">{isPanel ? <ClipboardList size={15} /> : <ShieldCheck size={15} />} {isPanel ? tr("PANNEAU", "إشارة") : tr("PRIORITÉ", "أولوية")} {step + 1}</span>
+            <span className="question-tag">{isPanel ? <ClipboardList size={15} /> : <ShieldCheck size={15} />} {isPanel ? tr("PANNEAU", "إشارة") : tr("SITUATION", "موقف")} {step + 1}</span>
             {isPanel && question && <span className={`sign-category ${question.sign.category}`}>{tr(
               question.sign.category === "danger" ? "Danger" : question.sign.category === "interdit" ? "Interdiction" : question.sign.category === "obligation" ? "Obligation" : question.sign.category === "priorite" ? "Priorité" : question.sign.category === "indication" ? "Indication" : "Fin d'interdiction",
               question.sign.category === "danger" ? "خطر" : question.sign.category === "interdit" ? "منع" : question.sign.category === "obligation" ? "إجبار" : question.sign.category === "priorite" ? "أسبقية" : question.sign.category === "indication" ? "إرشاد" : "نهاية المنع",
@@ -338,7 +338,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
         <div className="tip-card">
           <span className="tip-icon"><ShieldCheck size={20} /></span>
           <h3>{tr("Conditions de l'examen", "ظروف الامتحان")}</h3>
-          <p>{tr("24 questions, dont 16 panneaux et 8 priorités. Il faut 20 bonnes réponses pour réussir.", "24 سؤالاً منها 16 إشارة و8 أولويات. تحتاج 20 إجابة صحيحة للنجاح.")}</p>
+          <p>{tr("24 questions, dont 16 panneaux et 8 situations, comme sur la page du livre. Il faut 20 bonnes réponses pour réussir.", "24 سؤالاً منها 16 إشارة و8 مواقف، كما في صفحة الكتاب. تحتاج 20 إجابة صحيحة للنجاح.")}</p>
           <div className="tip-divider" />
           <div className="tip-families">
             <span>△ <b>{tr("Danger", "خطر")}</b></span>

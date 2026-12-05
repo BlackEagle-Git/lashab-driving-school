@@ -1,13 +1,10 @@
 // Content integrity check for the exam-preparation tests.
 // Run with: npm run check:content
 //
-// Validates the 20-test structure against the book format (16 panel questions
-// followed by 8 priority scenarios), that every correct answer is reachable,
-// and that every referenced panel artwork exists under /public.
-//
-// The curriculum modules are TypeScript sources with extension-less imports,
-// so they cannot be imported by Node directly. They are compiled to a temp
-// folder with the TypeScript compiler API and then required from there.
+// Verifies that the 20 book pages are complete (16 panels + 8 situations each),
+// that every referenced panel/scenario id exists, that each generated test asks
+// 16 distinct panels followed by 8 distinct situations, and that every panel
+// artwork is present under /public.
 
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,7 +17,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = mkdtempSync(join(tmpdir(), "lashab-content-check-"));
 
 const program = ts.createProgram(
-  ["src/lib/signs.ts", "src/lib/scenarios.ts", "src/lib/exams.ts"].map(file => join(root, file)),
+  ["src/lib/signs.ts", "src/lib/scenarios.ts", "src/lib/examBook.ts", "src/lib/exams.ts"].map(file => join(root, file)),
   {
     outDir,
     module: ts.ModuleKind.CommonJS,
@@ -43,11 +40,26 @@ if (diagnostics.length) {
 
 const require = createRequire(import.meta.url);
 const { examTests, PANEL_QUESTIONS, PRIORITY_QUESTIONS, QUESTIONS_PER_TEST, TEST_COUNT } = require(join(outDir, "exams.js"));
+const { BOOK_TESTS } = require(join(outDir, "examBook.js"));
+const { signs } = require(join(outDir, "signs.js"));
+const { scenarios } = require(join(outDir, "scenarios.js"));
 
 const problems = [];
-if (examTests.length !== TEST_COUNT) problems.push(`expected ${TEST_COUNT} tests, found ${examTests.length}`);
-
+const signIds = new Set(signs.map(sign => sign.id));
+const scenarioIds = new Set(scenarios.map(scenario => scenario.id));
 const unique = items => new Set(items).size === items.length;
+
+if (TEST_COUNT !== 20 || BOOK_TESTS.length !== 20) problems.push(`expected 20 book tests, found ${BOOK_TESTS.length}`);
+
+BOOK_TESTS.forEach((book, index) => {
+  const label = `book test ${index + 1}`;
+  if (book.panels.length !== PANEL_QUESTIONS) problems.push(`${label}: ${book.panels.length} panels instead of ${PANEL_QUESTIONS}`);
+  if (book.scenarios.length !== PRIORITY_QUESTIONS) problems.push(`${label}: ${book.scenarios.length} situations instead of ${PRIORITY_QUESTIONS}`);
+  for (const id of book.panels) if (!signIds.has(id)) problems.push(`${label}: unknown panel id "${id}"`);
+  for (const id of book.scenarios) if (!scenarioIds.has(id)) problems.push(`${label}: unknown situation id "${id}"`);
+});
+
+if (examTests.length !== TEST_COUNT) problems.push(`expected ${TEST_COUNT} generated tests, found ${examTests.length}`);
 
 for (const test of examTests) {
   const { questions } = test;
@@ -55,14 +67,13 @@ for (const test of examTests) {
     problems.push(`${test.id}: ${questions.length} questions instead of ${QUESTIONS_PER_TEST}`);
   }
 
-  const panels = questions.filter(q => q.kind === "panel");
-  const priorities = questions.filter(q => q.kind === "priority");
+  const panels = questions.filter(question => question.kind === "panel");
+  const priorities = questions.filter(question => question.kind === "priority");
   if (panels.length !== PANEL_QUESTIONS) problems.push(`${test.id}: ${panels.length} panel questions instead of ${PANEL_QUESTIONS}`);
-  if (priorities.length !== PRIORITY_QUESTIONS) problems.push(`${test.id}: ${priorities.length} priority questions instead of ${PRIORITY_QUESTIONS}`);
-  if (questions.slice(0, PANEL_QUESTIONS).some(q => q.kind !== "panel")) problems.push(`${test.id}: panels must come first`);
-
-  if (!unique(panels.map(q => q.sign.id))) problems.push(`${test.id}: duplicated panel`);
-  if (!unique(priorities.map(q => q.scenario.id))) problems.push(`${test.id}: duplicated priority scenario`);
+  if (priorities.length !== PRIORITY_QUESTIONS) problems.push(`${test.id}: ${priorities.length} situation questions instead of ${PRIORITY_QUESTIONS}`);
+  if (questions.slice(0, PANEL_QUESTIONS).some(question => question.kind !== "panel")) problems.push(`${test.id}: panels must come first`);
+  if (!unique(panels.map(question => question.sign.id))) problems.push(`${test.id}: the same panel is asked twice`);
+  if (!unique(priorities.map(question => question.scenario.id))) problems.push(`${test.id}: the same situation is asked twice`);
 
   for (const question of questions) {
     const expected = question.kind === "panel" ? 4 : question.scenario.choices.length;
@@ -75,8 +86,6 @@ for (const test of examTests) {
       problems.push(`${test.id}/${question.id}: missing artwork ${question.sign.icon}`);
     }
   }
-
-  if (!unique(questions.map(q => q.options[q.answer]?.key))) problems.push(`${test.id}: duplicated correct answer keys`);
 }
 
 rmSync(outDir, { recursive: true, force: true });
@@ -87,4 +96,4 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log(`Content check passed: ${examTests.length} tests x ${QUESTIONS_PER_TEST} questions (${PANEL_QUESTIONS} panels + ${PRIORITY_QUESTIONS} priorities).`);
+console.log(`Content check passed: ${examTests.length} book tests x ${QUESTIONS_PER_TEST} questions (${PANEL_QUESTIONS} panels + ${PRIORITY_QUESTIONS} situations).`);
