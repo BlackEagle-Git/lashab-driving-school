@@ -12,7 +12,8 @@ right-of-way scenarios and a full exam-preparation section.
   families) and 3D situation scenarios in seven levels.
 - **Exam preparation** (`/app` → *Examens blancs*): the 20 tests of the training
   book. Each test reproduces its page — **the 16 printed panels in order, then
-  the 8 "Ordre de passage" situations (24 questions)** — with single choice,
+  the 8 situations, shown with the picture printed on the page** (24 questions) —
+  with single choice,
   immediate correction and a final score. The pass mark is **20/24**. Scores are
   kept in `localStorage` (`lashab-exam-results`) so the grid shows best results.
 - **3D scenes**: `src/components/RoadScene3D.tsx` (three.js) renders each
@@ -54,7 +55,9 @@ src/app/                 routes: landing page, /app learner space, /api/*
 src/components/          RoadScene3D (three.js) and ExamPrep (test engine UI)
 src/lib/signs.ts         the 169-panel catalogue (id, FR/AR labels, family, artwork)
 src/lib/scenarios.ts     animated scenarios, including the level-6 priority set
-src/lib/examBook.ts      the 20 book pages: 16 panel ids + 8 situation ids each
+src/lib/examBook.ts      the 20 book pages: the 16 panel ids, in page order
+src/lib/examSituations.ts the 8 situations per page: answer, distractors, rule
+public/exams/            the situations cropped from the scanned pages
 src/lib/exams.ts         turns a book page into an exam test (options, order)
 src/db/                  Drizzle client and schema
 public/signs/            panel artwork (SVG)
@@ -82,5 +85,5 @@ scripts/check-exams.mjs  content-integrity check used by `npm run check:content`
   of version control. Panels with no exact equivalent in the catalogue (speed
   advice 70, customs halt, taxi stand, kilometre marker, lane speeds, marker
   post, route cartouche, end of 110) were added with artwork drawn for this
-  project; the 8 situations of a page use the closest 3D scene available, since
-  the printed drawings are not modelled individually.
+  project. The 8 situations of each page are the book's own drawings, cropped
+  into `public/exams/` and displayed with the question that goes with them.

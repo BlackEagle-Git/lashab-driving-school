@@ -1,12 +1,11 @@
 // Exam preparation: the 20 book tests, one interactive quiz each.
 // Every test follows the printed page in /tests: 16 panel-identification
-// questions in the page order, then the 8 "Ordre de passage" situations.
-// Answer options and their order are generated deterministically, so a test
-// always looks the same between visits.
+// questions in the page order, then the 8 situations printed at the bottom of
+// that same page, shown with their own picture.
 
 import { signs, type Sign } from "./signs";
-import { scenarios, type Scenario } from "./scenarios";
 import { BOOK_TESTS } from "./examBook";
+import { BOOK_SITUATIONS, SIT_ANSWERS, SIT_RULES, situationImage, type Bilingual } from "./examSituations";
 
 export const PANEL_QUESTIONS = 16;
 export const PRIORITY_QUESTIONS = 8;
@@ -25,15 +24,19 @@ export type PanelQuestion = {
   answer: number;
 };
 
-export type PriorityQuestion = {
-  kind: "priority";
+export type SituationQuestion = {
+  kind: "situation";
   id: string;
-  scenario: Scenario;
+  image: string;
+  prompt: Bilingual;
   options: ExamOption[];
   answer: number;
+  explanation: Bilingual;
 };
 
-export type ExamQuestion = PanelQuestion | PriorityQuestion;
+export type PriorityQuestion = SituationQuestion;
+
+export type ExamQuestion = PanelQuestion | SituationQuestion;
 
 export type ExamTest = {
   id: string;
@@ -46,7 +49,10 @@ export type ExamTest = {
 export type ExamResult = { best: number; last: number; attempts: number; updatedAt: string };
 
 const signById = new Map(signs.map(sign => [sign.id, sign]));
-const scenarioById = new Map(scenarios.map(scenario => [scenario.id, scenario]));
+
+const FIRST: Bilingual = { fr: "Qui passe en premier ?", ar: "من يمر أولاً؟" };
+const WHAT: Bilingual = { fr: "Que devez-vous faire ?", ar: "ماذا يجب أن تفعل؟" };
+const ACTIONS = new Set(["slow", "wait", "giveWay", "lane", "distSec"]);
 
 /** Small deterministic PRNG (mulberry32) so options stay stable per test. */
 function rng(seed: number) {
@@ -120,38 +126,24 @@ function panelOptions(sign: Sign, testNumber: number, position: number): { optio
   return { options, answer };
 }
 
-function priorityQuestion(scenario: Scenario, testNumber: number, position: number): PriorityQuestion {
-  const count = scenario.choices.length;
-  const shift = (testNumber + position * 3) % count;
-  const order = Array.from({ length: count }, (_, i) => (i + shift) % count);
+function situationQuestion(testNumber: number, position: number): SituationQuestion {
+  const spec = BOOK_SITUATIONS[testNumber - 1][position];
+  const keys = [spec.correct, spec.wrong[0], spec.wrong[1]];
+  const shift = (testNumber + position) % keys.length;
+  const order = [0, 1, 2].map(i => (i + shift) % keys.length);
+  const options = order.map((index, slot) => {
+    const answer = SIT_ANSWERS[keys[index]];
+    return { key: `${testNumber}-${position}-${slot}`, fr: answer.fr, ar: answer.ar };
+  });
   return {
-    kind: "priority",
-    id: scenario.id,
-    scenario,
-    options: order.map((index, slot) => ({
-      key: `${scenario.id}-${slot}`,
-      fr: scenario.choices[index].fr,
-      ar: scenario.choices[index].ar,
-    })),
-    answer: order.indexOf(scenario.answer),
+    kind: "situation",
+    id: `t${testNumber}-s${position}`,
+    image: situationImage(testNumber, position),
+    prompt: ACTIONS.has(spec.correct) ? WHAT : FIRST,
+    options,
+    answer: order.indexOf(0),
+    explanation: SIT_RULES[spec.rule],
   };
-}
-
-function prioritise(ids: string[], testNumber: number): Scenario[] {
-  const picked: Scenario[] = [];
-  const used = new Set<string>();
-  for (const id of ids) {
-    const scenario = scenarioById.get(id);
-    if (scenario && !used.has(scenario.id)) {
-      used.add(scenario.id);
-      picked.push(scenario);
-    }
-  }
-  if (picked.length < PRIORITY_QUESTIONS) {
-    const fallback = shuffled(scenarios.filter(s => s.level === 6 && !used.has(s.id)), testNumber * 71);
-    picked.push(...fallback.slice(0, PRIORITY_QUESTIONS - picked.length));
-  }
-  return picked.slice(0, PRIORITY_QUESTIONS);
 }
 
 function buildTest(number: number): ExamTest {
@@ -164,8 +156,8 @@ function buildTest(number: number): ExamTest {
     ...panelOptions(sign, number, position),
   }));
 
-  const priorities: ExamQuestion[] = prioritise(book.scenarios, number).map((scenario, position) =>
-    priorityQuestion(scenario, number, position),
+  const situations: ExamQuestion[] = Array.from({ length: PRIORITY_QUESTIONS }, (_, position) =>
+    situationQuestion(number, position),
   );
 
   return {
@@ -173,7 +165,7 @@ function buildTest(number: number): ExamTest {
     number,
     title: `Test ${String(number).padStart(2, "0")}`,
     titleAr: `الاختبار ${String(number).padStart(2, "0")}`,
-    questions: [...panels, ...priorities],
+    questions: [...panels, ...situations],
   };
 }
 

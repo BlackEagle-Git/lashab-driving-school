@@ -41,6 +41,7 @@ if (diagnostics.length) {
 const require = createRequire(import.meta.url);
 const { examTests, PANEL_QUESTIONS, PRIORITY_QUESTIONS, QUESTIONS_PER_TEST, TEST_COUNT } = require(join(outDir, "exams.js"));
 const { BOOK_TESTS } = require(join(outDir, "examBook.js"));
+const { BOOK_SITUATIONS, SIT_ANSWERS, SIT_RULES } = require(join(outDir, "examSituations.js"));
 const { signs } = require(join(outDir, "signs.js"));
 const { scenarios } = require(join(outDir, "scenarios.js"));
 
@@ -54,9 +55,22 @@ if (TEST_COUNT !== 20 || BOOK_TESTS.length !== 20) problems.push(`expected 20 bo
 BOOK_TESTS.forEach((book, index) => {
   const label = `book test ${index + 1}`;
   if (book.panels.length !== PANEL_QUESTIONS) problems.push(`${label}: ${book.panels.length} panels instead of ${PANEL_QUESTIONS}`);
-  if (book.scenarios.length !== PRIORITY_QUESTIONS) problems.push(`${label}: ${book.scenarios.length} situations instead of ${PRIORITY_QUESTIONS}`);
   for (const id of book.panels) if (!signIds.has(id)) problems.push(`${label}: unknown panel id "${id}"`);
   for (const id of book.scenarios) if (!scenarioIds.has(id)) problems.push(`${label}: unknown situation id "${id}"`);
+
+  const situations = BOOK_SITUATIONS[index] ?? [];
+  if (situations.length !== PRIORITY_QUESTIONS) problems.push(`${label}: ${situations.length} situations instead of ${PRIORITY_QUESTIONS}`);
+  situations.forEach((situation, position) => {
+    const where = `${label} situation ${position + 1}`;
+    if (!SIT_ANSWERS[situation.correct]) problems.push(`${where}: unknown answer "${situation.correct}"`);
+    for (const key of situation.wrong) {
+      if (!SIT_ANSWERS[key]) problems.push(`${where}: unknown answer "${key}"`);
+      if (key === situation.correct) problems.push(`${where}: a wrong answer repeats the correct one`);
+    }
+    if (!SIT_RULES[situation.rule]) problems.push(`${where}: unknown rule "${situation.rule}"`);
+    const image = join(root, "public", "exams", `test-${String(index + 1).padStart(2, "0")}-${position + 1}.jpg`);
+    if (!existsSync(image)) problems.push(`${where}: missing picture ${image}`);
+  });
 });
 
 if (examTests.length !== TEST_COUNT) problems.push(`expected ${TEST_COUNT} generated tests, found ${examTests.length}`);
@@ -68,15 +82,15 @@ for (const test of examTests) {
   }
 
   const panels = questions.filter(question => question.kind === "panel");
-  const priorities = questions.filter(question => question.kind === "priority");
+  const priorities = questions.filter(question => question.kind === "situation");
   if (panels.length !== PANEL_QUESTIONS) problems.push(`${test.id}: ${panels.length} panel questions instead of ${PANEL_QUESTIONS}`);
   if (priorities.length !== PRIORITY_QUESTIONS) problems.push(`${test.id}: ${priorities.length} situation questions instead of ${PRIORITY_QUESTIONS}`);
   if (questions.slice(0, PANEL_QUESTIONS).some(question => question.kind !== "panel")) problems.push(`${test.id}: panels must come first`);
   if (!unique(panels.map(question => question.sign.id))) problems.push(`${test.id}: the same panel is asked twice`);
-  if (!unique(priorities.map(question => question.scenario.id))) problems.push(`${test.id}: the same situation is asked twice`);
+  if (!unique(priorities.map(question => question.image))) problems.push(`${test.id}: the same situation picture is shown twice`);
 
   for (const question of questions) {
-    const expected = question.kind === "panel" ? 4 : question.scenario.choices.length;
+    const expected = question.kind === "panel" ? 4 : 3;
     if (question.options.length !== expected) problems.push(`${test.id}/${question.id}: ${question.options.length} options instead of ${expected}`);
     if (!unique(question.options.map(option => option.key))) problems.push(`${test.id}/${question.id}: duplicated option keys`);
     if (!Number.isInteger(question.answer) || question.answer < 0 || question.answer >= question.options.length) {

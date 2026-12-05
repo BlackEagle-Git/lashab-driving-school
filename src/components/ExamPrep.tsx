@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import dynamic from "next/dynamic";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import {
-  ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardList, Play, RotateCcw,
+  ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardList, RotateCcw,
   ShieldCheck, Target, Trophy, X, XCircle,
 } from "lucide-react";
 import {
@@ -13,14 +12,8 @@ import {
 import type { Language } from "@/lib/signs";
 import styles from "./ExamPrep.module.css";
 
-const RoadScene3D = dynamic(() => import("@/components/RoadScene3D"), {
-  ssr: false,
-  loading: () => <div className="scene-loading"><span className="scene-spinner" /></div>,
-});
-
 const STORAGE_KEY = "lashab-exam-results";
 const RESULTS_EVENT = "lashab-exam-results-changed";
-type Stage = "ready" | "playing" | "paused" | "solution";
 type Results = Record<string, ExamResult>;
 
 function readRawResults(): string {
@@ -62,25 +55,16 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
   const [active, setActive] = useState<number | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<(number | null)[]>([]);
-  const [stage, setStage] = useState<Stage>("ready");
   const [finished, setFinished] = useState(false);
 
   const test = active === null ? null : examTests[active];
   const question: ExamQuestion | undefined = test?.questions[step];
   const picked = answers[step] ?? null;
 
-  useEffect(() => {
-    if (!question || question.kind !== "priority" || stage !== "playing") return;
-    const delay = (question.scenario.duration ?? 7600) * (question.scenario.pauseAt ?? 1) + 150;
-    const timer = setTimeout(() => setStage("paused"), delay);
-    return () => clearTimeout(timer);
-  }, [stage, question]);
-
   const startTest = (index: number) => {
     setActive(index);
     setStep(0);
     setAnswers(Array<number | null>(QUESTIONS_PER_TEST).fill(null));
-    setStage("ready");
     setFinished(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -89,7 +73,6 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
     setActive(null);
     setFinished(false);
     setAnswers([]);
-    setStage("ready");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -98,7 +81,6 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
     const updated = answers.slice();
     updated[step] = index;
     setAnswers(updated);
-    if (question?.kind === "priority" && (question.scenario.pauseAt ?? 1) < 1) setStage("solution");
   };
 
   const finish = () => {
@@ -124,7 +106,6 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
   const goNext = () => {
     if (step + 1 >= QUESTIONS_PER_TEST) { finish(); return; }
     setStep(step + 1);
-    setStage("ready");
   };
 
   /* ─────────────────────────── Test list ─────────────────────────── */
@@ -205,7 +186,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
             <div className={styles.reviewBody}>
               <strong>{item.kind === "panel"
                 ? tr("Panneau à identifier", "إشارة للتعرف عليها")
-                : `${tr("Priorité", "أولوية")} · ${ar ? item.scenario.titleAr : item.scenario.title}`}</strong>
+                : `${tr("Situation", "موقف")} ${index - PANEL_QUESTIONS + 1}`}</strong>
               {!ok && <small>{tr("Votre réponse", "إجابتك")} : {givenText}</small>}
               <small>{tr("Bonne réponse", "الإجابة الصحيحة")} : {rightText}</small>
             </div>
@@ -260,39 +241,18 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
           </div>
         </>}
 
-        {question?.kind === "priority" && <>
-          <div className="scene-heading">
-            <h2>{tr(question.scenario.title, question.scenario.titleAr)}</h2>
-            <p>{tr(question.scenario.situation, question.scenario.situationAr)}</p>
+        {question?.kind === "situation" && <>
+          <div className={styles.scenePhoto}>
+            <img src={question.image} alt={tr("Situation du livre", "موقف من الكتاب")} />
+            <span className="scene-chip">{tr("Situation du livre", "موقف من الكتاب")}</span>
           </div>
-          <div className={`road-stage ${stage}`}>
-            <RoadScene3D config={question.scenario.scene} stage={stage} duration={question.scenario.duration ?? 7600} pauseAt={question.scenario.pauseAt ?? 1} />
-            <span className="scene-chip">{tr("Scène 3D", "مشهد ثلاثي الأبعاد")}</span>
-            {question.scenario.scene.actors.some(a => a.label) && <div className="scene-legend">{question.scenario.scene.actors.filter(a => a.label).map(a => (
-              <span key={a.label}><i style={{ backgroundColor: a.color ?? "#6a63ef" }}>{a.label}</i>{a.hero ? tr("Vous", "أنت") : ""}</span>
-            ))}</div>}
-            {stage === "ready" && <div className="scene-overlay-label"><Play size={18} fill="currentColor" /> {tr("Lancez la scène pour commencer", "شغل المشهد للبدء")}</div>}
-            {stage === "paused" && <div className="scene-overlay-label"><ShieldCheck size={17} /> {tr("La scène s'arrête. À vous de décider.", "يتوقف المشهد. دورك الآن.")}</div>}
-            {stage === "solution" && <div className="scene-overlay-label solution"><CheckCircle2 size={17} /> {tr("Ordre de passage correct", "ترتيب المرور الصحيح")}</div>}
+          <div className="quiz-question">
+            <h2>{tr(question.prompt.fr, question.prompt.ar)}</h2>
+            <p>{tr("Choisissez la bonne réponse.", "اختر الإجابة الصحيحة.")}</p>
           </div>
-          <div className="scene-control">
-            <span className={`scene-status ${stage}`}><span className="pulse-dot" />{stage === "ready"
-              ? tr("Prêt à observer", "جاهز للمشاهدة")
-              : stage === "playing" ? tr("Scène en cours...", "المشهد قيد التشغيل...") : tr("Scène en pause · À vous de jouer", "المشهد متوقف · دورك الآن")}</span>
-            <span className="scene-buttons">
-              <button onClick={() => { setStage("playing"); }}><RotateCcw size={16} /> {stage === "ready" ? tr("Lancer la scène", "شغل المشهد") : tr("Revoir la scène", "أعد المشاهدة")}</button>
-              {answered && (question.scenario.pauseAt ?? 1) < 1 && <button className="solution-button" onClick={() => setStage("solution")}><Play size={15} fill="currentColor" /> {tr("Voir l'ordre de passage", "شاهد ترتيب المرور")}</button>}
-            </span>
-          </div>
-          {(stage === "paused" || stage === "solution") && <div className="scene-answers">
-            <div className="quiz-question">
-              <h2>{tr(question.scenario.question, question.scenario.questionAr)}</h2>
-              <p>{tr("Choisissez la bonne réponse.", "اختر الإجابة الصحيحة.")}</p>
-            </div>
-          </div>}
         </>}
 
-        {question && (isPanel || stage === "paused" || stage === "solution") && <>
+        {question && <>
           <div className="answer-list">
             {question.options.map((option, index) => {
               const selected = picked === index;
@@ -317,7 +277,7 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
               <strong>{picked === question.answer ? tr("Excellente réponse !", "إجابة ممتازة!") : tr("Pas tout à fait !", "ليس تماماً!")}</strong>
               <p>{question.kind === "panel"
                 ? <>{tr("Ce panneau signifie :", "تعني هذه الإشارة:")} <b>{tr(question.sign.fr, question.sign.ar)}</b></>
-                : tr(question.scenario.explanation, question.scenario.explanationAr)}</p>
+                : tr(question.explanation.fr, question.explanation.ar)}</p>
             </div>
           </div>}
 
@@ -328,10 +288,6 @@ export default function ExamPrep({ language, onTestCompleted }: { language: Lang
             </button>
           </div>
         </>}
-
-        {question?.kind === "priority" && stage === "ready" && <div className={styles.hint}>
-          <Play size={16} /> {tr("Lancez la scène pour voir les véhicules arriver au carrefour.", "شغل المشهد لترى المركبات تصل إلى التقاطع.")}
-        </div>}
       </div>
 
       <aside className="practice-aside">

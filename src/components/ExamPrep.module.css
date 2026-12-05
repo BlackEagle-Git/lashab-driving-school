@@ -183,6 +183,22 @@
   transition: width 0.25s ease;
 }
 
+.scenePhoto {
+  position: relative;
+  margin: 4px 0 18px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #e6e8f2;
+  background: #f4f6fa;
+  box-shadow: var(--shadow);
+}
+
+.scenePhoto img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .hint {
   display: flex;
   align-items: center;
